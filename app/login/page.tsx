@@ -73,12 +73,12 @@ export default function LoginPage() {
         <section className="flex w-full flex-1 flex-col overflow-hidden bg-[#111318] lg:max-w-[580px] lg:flex-none lg:translate-x-6 lg:rounded-[36px] lg:border lg:border-[#1E2230]">
           {/* Grainy GDG geometric card header banner */}
           <div className="relative isolate flex h-[196px] shrink-0 flex-col items-center justify-center overflow-hidden bg-[#1f4aa8] pb-8 text-center lg:h-[228px]">
-            <div aria-hidden className="absolute -bottom-16 -left-16 h-48 w-44 rounded-full bg-[#FBBC05]" />
+            <div aria-hidden className="absolute -bottom-14 -left-14 h-36 w-32 rounded-full bg-[#FBBC05] sm:-bottom-16 sm:-left-16 sm:h-48 sm:w-44" />
             <div aria-hidden className="absolute -right-14 -top-12 h-48 w-48 rounded-full bg-[#EA4335]" />
             <div aria-hidden className="absolute -bottom-16 -right-10 h-36 w-48 -rotate-[14deg] rounded-full bg-[#34A853]" />
             <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.22] mix-blend-overlay" style={{ filter: 'url(#grain)' }} />
             <h2 className="relative z-10 text-[2.15rem] font-bold tracking-tight lg:text-[2.45rem]">Log in</h2>
-            <p className="relative z-10 mt-1 text-xs font-medium tracking-[0.14em] text-white/85 lg:text-[0.8rem]">GDG • DEVOLUTION</p>
+            <p className="relative z-10 mt-1 text-xs font-medium tracking-[0.14em] text-white/85 lg:text-[0.8rem]">GDG-MITWPU • DEVOLUTION</p>
           </div>
 
           {/* Overlapping form sheet */}
