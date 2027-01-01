@@ -2,26 +2,45 @@
 
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { Google_Sans } from 'next/font/google';
+import { JetBrains_Mono } from 'next/font/google';
 import { AnimatePresence, motion } from 'framer-motion';
 import { DevolutionTicket } from '@/app/_components/DevolutionTicket';
 
-// Load Google Sans for the register page
-const googleSans = Google_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700'] });
+// Load JetBrains Mono: crisp, techy, and highly readable next to Press Start 2P
+const bodyFont = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'] });
 
 const INTERESTS = ['Hackathon', 'Speaker Events', 'Networking'];
 const REFERRAL_SOURCES = ['Instagram / Social Media', 'Friends / College', 'GDG Community', 'Campus Poster', 'Other'];
 
+// Google colors used for the center ticket-confetti burst
+const GDG_COLORS = ['#4285F4', '#EA4335', '#FBBC04', '#34A853'];
+
+// Deterministic radial burst presets (100 mini tickets; spread adapts to phone vs desktop)
+const BURST_TICKETS = Array.from({ length: 100 }, (_, i) => {
+  const angle = (i / 100) * Math.PI * 2 + ((i * 37) % 10 - 5) * 0.05;
+  const r = 0.42 + ((i * 61) % 58) / 100; // normalized radius 0.42..1.0
+  return {
+    nx: Math.cos(angle) * r,
+    ny: Math.sin(angle) * r,
+    width: 26 + ((i * 13) % 22),
+    rot: ((i * 83) % 360) - 180,
+    delay: (i % 10) * 0.03,
+    duration: 2.8 + ((i * 19) % 6) * 0.18,
+    color: GDG_COLORS[i % GDG_COLORS.length],
+  };
+});
+
 // Shared pill input styles matching the Login page
 const inputWrap = 'flex h-12 items-center rounded-full border border-[#2f333d] bg-[#161922] transition focus-within:border-[#4285F4] focus-within:ring-1 focus-within:ring-[#4285F4]/60';
-const inputCls = 'h-full min-w-0 flex-1 bg-transparent text-[0.95rem] text-white placeholder-[#8b92a3] outline-none';
-const labelCls = 'mb-1.5 block text-xs font-medium text-[#d4d7de]';
+const inputCls = 'h-full min-w-0 flex-1 bg-transparent text-[1.02rem] text-white placeholder-[#8b92a3] outline-none';
+const labelCls = 'mb-1.5 block text-[0.84rem] font-medium text-[#d4d7de]';
 
 export default function RegisterPage() {
   const [googleConnected, setGoogleConnected] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [excitedFor, setExcitedFor] = useState<string[]>([]);
   const [submittedName, setSubmittedName] = useState<string | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
 
   // Toggle multi-select interest chips
   const toggleInterest = (item: string) =>
@@ -32,12 +51,13 @@ export default function RegisterPage() {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     const fullName = `${String(formData.get('firstName') ?? '').trim()} ${String(formData.get('lastName') ?? '').trim()}`.trim();
+    setIsMobile(window.innerWidth < 1024);
     setSubmittedName(fullName || 'ATTENDEE');
   };
 
   return (
     // Uniform solid pitch-black viewport matching Login (no navbar, grids, glows, or gradients)
-    <main className={`${googleSans.className} relative flex min-h-dvh flex-col overflow-hidden bg-black text-white lg:items-center lg:justify-center lg:px-12 lg:py-10`}>
+    <main className={`${bodyFont.className} relative flex min-h-dvh flex-col overflow-hidden bg-black font-medium text-white lg:items-center lg:justify-center lg:px-12 lg:py-10`}>
       {/* Shared SVG grain filter for flat matte texture */}
       <svg aria-hidden className="pointer-events-none absolute h-0 w-0">
         <filter id="grain">
@@ -72,13 +92,13 @@ export default function RegisterPage() {
 
       <AnimatePresence mode="wait">
         {submittedName ? (
-          // Ticket reveal state ("Physical Drop" spring landing)
+          // Ticket reveal state (3D "Flying Carpet" swoop entrance)
           <motion.div
             key="ticket"
-            initial={{ opacity: 0, y: -120, rotate: -6, scale: 0.92 }}
-            animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ type: 'spring', stiffness: 180, damping: 14, mass: 0.8 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
             className="relative z-10 flex w-full flex-1 flex-col items-center justify-center px-4 py-20"
           >
             {/* Mobile-only bold top & bottom edge geometry (keeps center clean for ticket) */}
@@ -102,9 +122,50 @@ export default function RegisterPage() {
               <div className="absolute inset-0 opacity-[0.18] mix-blend-overlay" style={{ filter: 'url(#grain)' }} />
             </div>
 
-            <div className="relative z-10 flex w-full justify-center">
-              <DevolutionTicket name={submittedName} />
+            {/* One-shot radial ticket confetti bursting from the center (wider on desktop, taller on phone) */}
+            <div aria-hidden className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+              {BURST_TICKETS.map((t, i) => {
+                const tx = Math.round(t.nx * (isMobile ? 270 : 920));
+                const ty = Math.round(t.ny * (isMobile ? 560 : 420) - 80);
+                return (
+                  <motion.svg
+                    key={i}
+                    viewBox="0 0 80 40"
+                    style={{ width: t.width }}
+                    className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+                    initial={{ x: 0, y: 0, scale: 0, rotate: 0, rotateY: 0, opacity: 0 }}
+                    animate={{
+                      x: [0, tx, tx * 1.25],
+                      y: [0, ty, ty + 240],
+                      scale: [0, 1, 0.85],
+                      rotate: [0, t.rot, t.rot * 1.4],
+                      rotateY: [0, 180, 360],
+                      opacity: [0, 0.92, 0],
+                    }}
+                    transition={{ duration: t.duration, delay: t.delay, times: [0, 0.42, 1], ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    <path
+                      d="M6 2 H74 A4 4 0 0 1 78 6 V14 A6 6 0 0 0 78 26 V34 A4 4 0 0 1 74 38 H6 A4 4 0 0 1 2 34 V26 A6 6 0 0 0 2 14 V6 A4 4 0 0 1 6 2 Z"
+                      fill={t.color}
+                      fillOpacity="0.9"
+                      stroke="rgba(255,255,255,0.28)"
+                      strokeWidth="1.5"
+                    />
+                    <line x1="22" y1="6" x2="22" y2="34" stroke="rgba(0,0,0,0.3)" strokeWidth="1.5" strokeDasharray="3 3" />
+                  </motion.svg>
+                );
+              })}
             </div>
+
+            {/* Main ticket pops from center, overshoots larger (1.12), then settles back to 1 */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.1 }}
+              animate={{ opacity: [0, 1, 1], scale: [0.1, 1.12, 1] }}
+              transition={{ duration: 0.45, times: [0, 0.65, 1], ease: [0.22, 1, 0.36, 1] }}
+              className="relative z-10 flex w-full justify-center"
+            >
+              <DevolutionTicket name={submittedName} />
+            </motion.div>
           </motion.div>
         ) : (
           // Existing two-column Register layout
@@ -119,8 +180,8 @@ export default function RegisterPage() {
             <div className="relative z-10 flex w-full max-w-[1280px] flex-1 flex-col items-center justify-center lg:flex-none lg:flex-row lg:justify-between lg:gap-16">
               {/* Left column: DEVOLUTION branding (desktop only) */}
               <section className="hidden max-w-lg lg:block lg:pl-14">
-                <h1 className="text-6xl font-bold tracking-[0.02em] text-white xl:text-[4.75rem]">DEVOLUTION</h1>
-                <p className="mt-4 max-w-[420px] text-lg leading-relaxed text-[#b4b9c5]">
+                <h1 className="font-devolution text-[2.6rem] font-normal leading-tight tracking-[-0.02em] text-white xl:text-[3.2rem]">DEVOLUTION</h1>
+                <p className="mt-4 max-w-[440px] text-[1.22rem] leading-relaxed text-[#b4b9c5]">
                   Two days of real engineering, live code, and builders sharing what actually works.
                 </p>
               </section>
@@ -133,8 +194,8 @@ export default function RegisterPage() {
                   <div aria-hidden className="absolute -right-14 -top-12 h-48 w-48 rounded-full bg-[#EA4335]" />
                   <div aria-hidden className="absolute -bottom-16 -right-10 h-36 w-48 -rotate-[14deg] rounded-full bg-[#34A853]" />
                   <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.22] mix-blend-overlay" style={{ filter: 'url(#grain)' }} />
-                  <h2 className="relative z-10 text-[2.15rem] font-bold tracking-tight lg:text-[2.4rem]">Register</h2>
-                  <p className="relative z-10 mt-1 text-xs font-medium tracking-[0.14em] text-white/85 lg:text-[0.8rem]">GDG-MITWPU • DEVOLUTION</p>
+                  <h2 className="font-devolution relative z-10 text-[1.45rem] font-normal tracking-[0.02em] lg:text-[1.7rem]">Register</h2>
+                  <p className="font-devolution relative z-10 mt-2 whitespace-nowrap text-[0.52rem] font-normal tracking-[0.04em] text-white/85 sm:text-[0.58rem] lg:text-[0.62rem]">GDG-MITWPU • DEVOLUTION</p>
                 </div>
 
                 {/* Overlapping form sheet */}
@@ -144,7 +205,7 @@ export default function RegisterPage() {
                     type="button"
                     onClick={() => setGoogleConnected((v) => !v)}
                     aria-pressed={googleConnected}
-                    className={`flex h-12 w-full cursor-pointer items-center justify-center gap-3 rounded-full border text-[0.95rem] font-medium transition ${
+                    className={`flex h-[52px] w-full cursor-pointer items-center justify-center gap-3 rounded-full border text-[1.02rem] font-medium transition ${
                       googleConnected
                         ? 'border-[#34A853]/60 bg-[#34A853]/10 text-[#9ce2ae] hover:bg-[#34A853]/15'
                         : 'border-[#2f333d] text-white hover:border-white/25 hover:bg-white/[0.04]'
@@ -160,7 +221,7 @@ export default function RegisterPage() {
                   </button>
 
                   {!googleConnected && (
-                    <div className="my-5 flex items-center gap-4 text-xs text-[#8b92a3]">
+                    <div className="my-5 flex items-center gap-4 text-[0.84rem] text-[#8b92a3]">
                       <span className="h-px flex-1 bg-white/10" />or<span className="h-px flex-1 bg-white/10" />
                     </div>
                   )}
@@ -228,11 +289,11 @@ export default function RegisterPage() {
                     {/* Optional section */}
                     <div className="space-y-4 border-t border-white/[0.08] pt-4">
                       <div>
-                        <label htmlFor="source" className="mb-1.5 block text-xs font-medium text-[#b4b9c5]">
+                        <label htmlFor="source" className="mb-1.5 block text-[0.84rem] font-medium text-[#b4b9c5]">
                           Where did you hear about DEVOLUTION? <span className="font-normal text-[#7f8696]">(optional)</span>
                         </label>
                         <div className={`${inputWrap} px-4`}>
-                          <select id="source" name="source" defaultValue="" className={`${inputCls} cursor-pointer bg-[#161922] text-sm`}>
+                          <select id="source" name="source" defaultValue="" className={`${inputCls} cursor-pointer bg-[#161922] text-[0.98rem]`}>
                             <option value="" className="text-[#8b92a3]">Select an option</option>
                             {REFERRAL_SOURCES.map((src) => (
                               <option key={src} value={src} className="bg-[#161922] text-white">{src}</option>
@@ -242,7 +303,7 @@ export default function RegisterPage() {
                       </div>
 
                       <div>
-                        <p className="mb-2 text-xs font-medium text-[#b4b9c5]">
+                        <p className="mb-2 text-[0.84rem] font-medium text-[#b4b9c5]">
                           What are you most excited for? <span className="font-normal text-[#7f8696]">(optional)</span>
                         </p>
                         <div className="flex flex-wrap gap-2">
@@ -254,7 +315,7 @@ export default function RegisterPage() {
                                 type="button"
                                 onClick={() => toggleInterest(item)}
                                 aria-pressed={active}
-                                className={`cursor-pointer rounded-full border px-4 py-1.5 text-xs font-medium transition ${
+                                className={`cursor-pointer rounded-full border px-4 py-1.5 text-[0.84rem] font-medium transition ${
                                   active
                                     ? 'border-[#4285F4] bg-[#4285F4]/20 text-white'
                                     : 'border-[#2f333d] bg-[#161922] text-[#b4b9c5] hover:border-white/25 hover:text-white'
@@ -269,13 +330,13 @@ export default function RegisterPage() {
                     </div>
 
                     {/* Primary submit button */}
-                    <button type="submit" className="!mt-6 h-12 w-full cursor-pointer rounded-full bg-[#4285F4] text-[0.95rem] font-semibold transition hover:bg-[#3376e6] active:bg-[#2b68d1]">
+                    <button type="submit" className="!mt-6 h-[52px] w-full cursor-pointer rounded-full bg-[#4285F4] text-[1.08rem] font-extrabold tracking-[0.04em] transition hover:bg-[#3376e6] active:bg-[#2b68d1]">
                       Register
                     </button>
                   </form>
 
                   {/* Footer link to Login */}
-                  <p className="mt-6 text-center text-sm text-[#d4d7de]">
+                  <p className="mt-6 text-center text-[0.95rem] text-[#d4d7de]">
                     Already have an account?{' '}
                     <Link href="/login" className="font-medium text-white underline underline-offset-4 hover:text-[#7cacf8]">Log in</Link>
                   </p>
